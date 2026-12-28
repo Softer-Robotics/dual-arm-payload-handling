@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Three ways to hold a box</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Three ways to hold a box</h1>
+    <p class="lede">A humanoid upper body (Unitree G1) holds the same box with a suction gripper, with both hands under it, or clamped between its hands. We compare the joint torques this takes. Simulation only.</p>
+  </header>
+
+  <section id="setup">
+    <h2>Setup</h2>
+    <div class="scenes">
+      <figure><img src="img/a.png" alt="Robot holding the box from above with a suction gripper on its left arm" width="1200" height="900"><figcaption><b>A. Suction</b>One arm holds the box from above with a suction gripper.</figcaption></figure>
+      <figure><img src="img/b.png" alt="Robot carrying the box with both hands under it" width="1200" height="900"><figcaption><b>B. Hands under the box</b>Both hands carry the box from below, with the thumbs at its sides.</figcaption></figure>
+      <figure><img src="img/c.png" alt="Robot clamping the box between its two hands" width="1200" height="900"><figcaption><b>C. Clamp</b>Both hands press on the sides and hold the box by friction.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="static">
+    <h2>Static analysis</h2>
+    <p>The box is fixed at one point of a grid in front of the robot. For each point an optimiser looks for the arm pose and hand forces with the least effort, the sum of (torque / torque limit)² over all joints of arms and waist. Click a point to see its joint torques.</p>
+
+    <div class="controls">
+      <div class="tabs" id="scene-tabs" role="group" aria-label="Scene"></div>
+      <div class="tabs small" id="mass-tabs" role="group" aria-label="Mass of the box"></div>
+    </div>
+
+    <div class="panel">
+      <div class="map">
+        <div id="plot" aria-label="3D map of the effort over the box position"></div>
+        <ul class="legend">
+          <li><i class="dot"></i>within torque limits</li>
+          <li><i class="ring"></i>above a torque limit</li>
+          <li><i class="cross">×</i>no solution found</li>
+          <li id="legend-collision"><i class="cross hit">×</i>solution collides</li>
+        </ul>
+      </div>
+      <div class="detail" id="detail" aria-live="polite"></div>
+    </div>
+    <p class="note" id="note"></p>
+  </section>
+</main>
+<noscript><p class="note">The figure needs JavaScript and WebGL.</p></noscript>
+<script src="vendor/plotly-gl3d.min.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
