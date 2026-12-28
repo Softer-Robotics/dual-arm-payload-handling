@@ -25,7 +25,7 @@
 
   <section id="static">
     <h2>Static analysis</h2>
-    <p>The box is fixed at one point of a grid in front of the robot. For each point an optimiser looks for the arm pose and hand forces with the least effort, the sum of (torque / torque limit)² over all joints of arms and waist. Click a point to see its joint torques.</p>
+    <p>The box is fixed at one point of a grid in front of the robot. For each point an optimiser looks for the arm pose and hand forces with the least effort, the sum of (torque / torque limit)² over all joints of arms and waist. Click a point to see the pose it found and the joint torques.</p>
 
     <div class="controls">
       <div class="tabs" id="scene-tabs" role="group" aria-label="Scene"></div>
@@ -42,13 +42,18 @@
           <li id="legend-collision"><i class="cross hit">×</i>solution collides</li>
         </ul>
       </div>
-      <div class="detail" id="detail" aria-live="polite"></div>
+      <div class="pose">
+        <div class="facts" id="facts" aria-live="polite"></div>
+        <div id="pose" aria-label="3D view of the robot holding the box at the chosen point"><p id="pose-note">Loading the robot …</p></div>
+        <p class="hint">Drag to turn, scroll to zoom.</p>
+      </div>
+      <div class="torques" id="torques"></div>
     </div>
     <p class="note" id="note"></p>
   </section>
 </main>
 <noscript><p class="note">The figure needs JavaScript and WebGL.</p></noscript>
 <script src="vendor/plotly-gl3d.min.js"></script>
-<script src="js/main.js"></script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>

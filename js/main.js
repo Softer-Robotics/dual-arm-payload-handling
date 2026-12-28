@@ -1,11 +1,13 @@
 // Workspace map: reads data/workspace.json (written by manipulation-optimization) and draws it. No results in here.
+import { createPose } from "./pose.js";
+
 const NAMES = { a: "A. Suction", b: "B. Hands under the box", c: "C. Clamp" };
 const GROUPS = [["Waist", "waist_"], ["Left arm", "left_"], ["Right arm", "right_"]];
 // one hue, light = little effort; its light end still shows on white
 const SCALE = [[0, "#9dc8f7"], [0.25, "#519ced"], [0.5, "#2370cd"], [0.75, "#0f4a96"], [1, "#07254f"]];
 const $ = (id) => document.getElementById(id);
 const state = { scene: "a", mass: "5", index: null };
-let data, colour, peakMax, ranges;
+let data, colour, peakMax, ranges, pose;
 
 const points = () => data.scenes[state.scene].masses[state.mass];
 const solved = (p) => p.status === "ok" || p.status === "over";
@@ -47,7 +49,11 @@ function body(spheres) {
 
 function boxEdges(p) {
   const c = local(p.position), h = data.scenes[state.scene].scene.box.size.map((v) => v / 2);
-  const at = (...s) => c.map((v, i) => v + s[i] * h[i]);
+  const cos = Math.cos(p.box_yaw || 0), sin = Math.sin(p.box_yaw || 0);
+  const at = (...s) => {
+    const [dx, dy, dz] = s.map((v, i) => v * h[i]);
+    return [c[0] + cos * dx - sin * dy, c[1] + sin * dx + cos * dy, c[2] + dz];
+  };
   const x = [], y = [], z = [];
   for (let i = 0; i < 3; i++) for (const a of [-1, 1]) for (const b of [-1, 1]) {
     const s = [0, 0, 0];
@@ -107,25 +113,44 @@ function clickThrough() {
   }
 }
 
-function drawDetail() {
-  const s = data.scenes[state.scene], p = points().find((q) => same(q.index, state.index)), node = $("detail");
-  const head = `<h3>${NAMES[state.scene]}, ${state.mass} kg</h3>`;
-  if (!p) { node.innerHTML = `${head}<p class="where">Click a point in the map.</p>`; return; }
-  const place = `<p class="where">Box ${where(p)}</p>`;
-  if (!p.tau) { node.innerHTML = `${head}${place}<p>No solution found for this box position.</p>`; return; }
-  const rows = GROUPS.map(([title, prefix]) => {
+function drawFacts(p) {
+  const verdict = { ok: "", over: "No solution within the torque limits was found.", collision: "This solution collides, so it does not count.", none: "" };
+  $("facts").innerHTML = `<h3>${NAMES[state.scene]}, ${state.mass} kg</h3>` + (p ? `<p class="where">Box ${where(p)}</p>` : "") +
+    (p && p.tau ? `<dl><div><dt>Effort</dt><dd>${p.effort.toFixed(2)}</dd></div>` +
+      `<div><dt>Highest joint load</dt><dd>${Math.round(100 * p.peak)} %</dd></div></dl>` +
+      (verdict[p.status] && `<p class="verdict">${verdict[p.status]}</p>`) : "");
+}
+
+function drawPose(p) {
+  if (!pose) return; // still loading, or no 3D here
+  const found = Boolean(p && p.q);
+  $("pose").classList.toggle("empty", !found);
+  $("pose-note").textContent = found ? "" : p ? "No solution found for this box position." : "Click a point in the map.";
+  if (found) pose.show(state.scene, p.q, data.scenes[state.scene].scene.box.size, p.position, p.box_yaw || 0);
+}
+
+function drawTorques(p) {
+  const s = data.scenes[state.scene], node = $("torques");
+  node.hidden = !(p && p.tau);
+  if (node.hidden) return;
+  const groups = GROUPS.map(([title, prefix]) => {
     const joints = s.joints.map((j, i) => [j, i]).filter(([j]) => j.startsWith(prefix));
-    return `<p class="group">${title}</p>` + joints.map(([j, i]) => {
+    return `<div><p class="group">${title}</p>` + joints.map(([j, i]) => {
       const tau = Math.abs(p.tau[i]), u = tau / s.tau_lim[i];
       return `<div class="joint"><span>${j.slice(prefix.length).replace("_", " ")}</span>` +
         `<span class="track${u > 1 + 1e-6 ? " over" : ""}"><b style="width:${(100 * u) / peakMax}%"></b><u style="left:${100 / peakMax}%"></u></span>` +
         `<span>${tau.toFixed(1)} <small>/ ${+s.tau_lim[i].toFixed(1)} Nm</small></span></div>`;
-    }).join("");
+    }).join("") + "</div>";
   }).join("");
-  const verdict = { ok: "", over: "<p>No solution within the torque limits was found.</p>", collision: "<p>This solution collides, so it does not count.</p>" }[p.status];
-  node.innerHTML = `${head}${place}<dl class="facts"><div><dt>Effort</dt><dd>${p.effort.toFixed(2)}</dd></div>` +
-    `<div><dt>Highest joint load</dt><dd>${Math.round(100 * p.peak)} %</dd></div></dl>${verdict}${rows}` +
+  node.innerHTML = `<h3>Joint torques</h3><div class="groups">${groups}</div>` +
     `<p class="key">Bar: torque as a share of the joint's limit. Dashed line: the limit.</p>`;
+}
+
+function drawDetail() {
+  const p = points().find((q) => same(q.index, state.index));
+  drawFacts(p);
+  drawPose(p);
+  drawTorques(p);
 }
 
 function draw() {
@@ -143,7 +168,8 @@ fetch("data/workspace.json").then((r) => { if (!r.ok) throw new Error(r.status);
   colour = [Math.min(...e), Math.max(...e)];
   peakMax = 1.02 * Math.max(1, ...every.filter((p) => p.peak).map((p) => p.peak));
   // axes: the torso and every box, so that the view stays put whatever is selected
-  const half = d.scenes.a.scene.box.size.map((v) => v / 2);
+  const [hx, hy, hz] = d.scenes.a.scene.box.size.map((v) => v / 2);
+  const half = d.scenes.a.config.free_yaw ? [Math.hypot(hx, hy), Math.hypot(hx, hy), hz] : [hx, hy, hz]; // room for turned boxes
   ranges = ["x", "y", "z"].map((k, i) => {
     const lo = [...d.grid[k].map((v) => v - half[i]), ...d.torso.map((s) => s.center[i] - s.radius)];
     const hi = [...d.grid[k].map((v) => v + half[i]), ...d.torso.map((s) => s.center[i] + s.radius)];
@@ -152,11 +178,19 @@ fetch("data/workspace.json").then((r) => { if (!r.ok) throw new Error(r.status);
   const best = points().filter((p) => p.status === "ok").sort((a, b) => a.effort - b.effort)[0];
   state.index = best ? best.index : null;
   const size = d.scenes.a.scene.box.size.map((v) => Math.round(1000 * v)).join(" × ");
-  $("note").textContent = `Box ${size} mm, not turned; waist upright and fixed; friction values are assumptions; ` +
+  const moves = d.scenes.a.config.free_yaw
+    ? "turned about the vertical by up to 45° as it suits; the waist moves too (the map shows it upright)"
+    : "not turned; waist upright and fixed";
+  $("note").textContent = `Box ${size} mm, ${moves}; friction values are assumptions; ` +
     `whether the suction gripper can hold the load is not checked. "No solution found" is not a proof that none exists. ` +
     `Computed ${d.date.slice(0, 10)}, commit ${d.commits.optimization}.`;
+  createPose($("pose")).then((view) => {
+    pose = view;
+    pose.look([d.origin[0] + 0.12, 0, d.origin[2] + 0.17]);
+    drawDetail();
+  }).catch((err) => { $("pose-note").textContent = `Could not show the robot (${err.message}).`; });
   draw().then(() => $("plot").on("plotly_click", (ev) => {
     const id = ev.points[0].customdata;
     if (id) setTimeout(() => { state.index = id.split(",").map(Number); draw(); });
   }));
-}).catch((err) => { $("detail").textContent = `Could not load the data (${err.message}).`; });
+}).catch((err) => { $("facts").textContent = `Could not load the data (${err.message}).`; });
