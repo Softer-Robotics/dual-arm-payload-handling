@@ -1,7 +1,7 @@
 // Workspace map: reads data/workspace.json (written by manipulation-optimization) and draws it. No results in here.
 import { createPose } from "./pose.js";
 
-const NAMES = { a: "A. Suction", b: "B. Wrists under the box", c: "C. Clamp" };
+const NAMES = { a: "A. Suction", b: "B. Hands under the box", c: "C. Clamp" };
 const GROUPS = [["Waist", "waist_"], ["Left arm", "left_"], ["Right arm", "right_"]];
 // one hue, light = little effort; its light end still shows on white
 const SCALE = [[0, "#9dc8f7"], [0.25, "#519ced"], [0.5, "#2370cd"], [0.75, "#0f4a96"], [1, "#07254f"]];
@@ -118,6 +118,7 @@ function drawFacts(p) {
   $("facts").innerHTML = `<h3>${NAMES[state.scene]}, ${state.mass} kg</h3>` + (p ? `<p class="where">Box ${where(p)}</p>` : "") +
     (p && p.tau ? `<dl><div><dt>Effort</dt><dd>${p.effort.toFixed(2)}</dd></div>` +
       `<div><dt>Highest joint load</dt><dd>${Math.round(100 * p.peak)} %</dd></div></dl>` +
+      (p.grip ? `<p class="where">${p.grip === "b_side" ? "Hands from the sides: palms and finger roots carry, not the wrists." : "Hands straight: wrists and finger roots carry."}</p>` : "") +
       (verdict[p.status] && `<p class="verdict">${verdict[p.status]}</p>`) : "");
 }
 
