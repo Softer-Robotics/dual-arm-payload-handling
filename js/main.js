@@ -1,7 +1,7 @@
 // Workspace map: reads data/workspace.json (written by manipulation-optimization) and draws it. No results in here.
 import { createPose } from "./pose.js";
 
-const NAMES = { a: "A. Suction", b: "B. Hands under the box", c: "C. Clamp" };
+const NAMES = { a: "A. Suction", b: "B. Wrists under the box", c: "C. Clamp" };
 const GROUPS = [["Waist", "waist_"], ["Left arm", "left_"], ["Right arm", "right_"]];
 // one hue, light = little effort; its light end still shows on white
 const SCALE = [[0, "#9dc8f7"], [0.25, "#519ced"], [0.5, "#2370cd"], [0.75, "#0f4a96"], [1, "#07254f"]];
