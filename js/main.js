@@ -6,8 +6,9 @@ const GROUPS = [["Waist", "waist_"], ["Left arm", "left_"], ["Right arm", "right
 // one hue, light = little effort; its light end still shows on white
 const SCALE = [[0, "#9dc8f7"], [0.25, "#519ced"], [0.5, "#2370cd"], [0.75, "#0f4a96"], [1, "#07254f"]];
 const $ = (id) => document.getElementById(id);
-const state = { scene: "a", mass: "5", index: null };
-let data, colour, peakMax, ranges, pose;
+const METRICS = { effort_arm: "Effort per arm", effort: "Total effort" }; // keys as in the data
+const state = { scene: "a", mass: "5", metric: "effort_arm", index: null };
+let data, colours, peakMax, ranges, pose;
 
 const points = () => data.scenes[state.scene].masses[state.mass];
 const solved = (p) => p.status === "ok" || p.status === "over";
@@ -74,14 +75,15 @@ function cloud(list, marker, text) {
 }
 
 function drawMap() {
+  const colour = colours[state.metric], title = METRICS[state.metric].toLowerCase();
   const all = points(), of = (s) => all.filter((p) => p.status === s);
   const effort = (list) => ({
-    color: list.map((p) => Math.log10(p.effort)), colorscale: SCALE, cmin: colour[0], cmax: colour[1],
+    color: list.map((p) => Math.log10(p[state.metric])), colorscale: SCALE, cmin: colour[0], cmax: colour[1],
   });
-  const label = (p) => `effort ${p.effort.toFixed(2)}<br>highest joint load ${Math.round(100 * p.peak)} %`;
-  const ticks = [0.2, 0.5, 1, 2, 5, 10, 20, 50].filter((t) => Math.log10(t) >= colour[0] && Math.log10(t) <= colour[1]);
+  const label = (p) => `${title} ${p[state.metric].toFixed(2)}<br>highest joint load ${Math.round(100 * p.peak)} %`;
+  const ticks = [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].filter((t) => Math.log10(t) >= colour[0] && Math.log10(t) <= colour[1]);
   const bar = { cmin: colour[0], cmax: colour[1], colorscale: SCALE, showscale: true, color: [colour[0]], size: 0.01,
-    colorbar: { title: { text: "effort", side: "top" }, tickvals: ticks.map(Math.log10), ticktext: ticks.map(String), thickness: 12, len: 0.6, outlinewidth: 0, x: 1 } };
+    colorbar: { title: { text: title, side: "top" }, tickvals: ticks.map(Math.log10), ticktext: ticks.map(String), thickness: 12, len: 0.6, outlinewidth: 0, x: 1 } };
   const o = local(all[0].position);
   const traces = [
     body(data.torso.slice(0, -2)), body(data.torso.slice(-2)), // trunk, head
@@ -116,7 +118,9 @@ function clickThrough() {
 function drawFacts(p) {
   const verdict = { ok: "", over: "No solution within the torque limits was found.", collision: "This solution collides, so it does not count.", none: "" };
   $("facts").innerHTML = `<h3>${NAMES[state.scene]}, ${state.mass} kg</h3>` + (p ? `<p class="where">Box ${where(p)}</p>` : "") +
-    (p && p.tau ? `<dl><div><dt>Effort</dt><dd>${p.effort.toFixed(2)}</dd></div>` +
+    (p && p.tau ? `<dl><div><dt>Effort per arm</dt><dd>${p.effort_arm.toFixed(2)}</dd></div>` +
+      `<div><dt>Effort waist</dt><dd>${p.effort_waist.toFixed(2)}</dd></div>` +
+      `<div><dt>Total effort</dt><dd>${p.effort.toFixed(2)}</dd></div>` +
       `<div><dt>Highest joint load</dt><dd>${Math.round(100 * p.peak)} %</dd></div></dl>` +
       (p.grip ? `<p class="where">${p.grip === "b_side" ? "Hands from the sides: palms and finger roots carry, not the wrists." : "Hands straight: wrists and finger roots carry."}</p>` : "") +
       (verdict[p.status] && `<p class="verdict">${verdict[p.status]}</p>`) : "");
@@ -169,17 +173,25 @@ function drawNote() {
 function draw() {
   tabs($("scene-tabs"), Object.entries(NAMES), "scene");
   tabs($("mass-tabs"), Object.keys(data.scenes.a.masses).sort((a, b) => a - b).map((m) => [m, `${m} kg`]), "mass");
+  tabs($("metric-tabs"), Object.entries(METRICS), "metric");
   $("legend-collision").hidden = !points().some((p) => p.status === "collision");
   drawDetail();
   drawNote();
   return drawMap();
 }
 
-fetch("data/workspace.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
+// formulas: LaTeX in the page's text; without KaTeX it stays readable as it is
+if (window.katex) for (const n of document.querySelectorAll(".tex")) {
+  katex.render(n.textContent, n, { displayMode: n.tagName === "DIV", throwOnError: false });
+}
+
+fetch("data/workspace.json", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
   data = d;
   const every = Object.values(d.scenes).flatMap((s) => Object.values(s.masses).flat());
-  const e = every.filter(solved).map((p) => Math.log10(p.effort));
-  colour = [Math.min(...e), Math.max(...e)];
+  colours = Object.fromEntries(Object.keys(METRICS).map((k) => { // one scale per metric, the same for all scenes and masses
+    const e = every.filter(solved).map((p) => Math.log10(p[k]));
+    return [k, [Math.min(...e), Math.max(...e)]];
+  }));
   peakMax = 1.02 * Math.max(1, ...every.filter((p) => p.peak).map((p) => p.peak));
   // axes: the torso and every box, so that the view stays put whatever is selected
   const [hx, hy, hz] = d.scenes.a.scene.box.size.map((v) => v / 2);
@@ -189,7 +201,7 @@ fetch("data/workspace.json").then((r) => { if (!r.ok) throw new Error(r.status);
     const hi = [...d.grid[k].map((v) => v + half[i]), ...d.torso.map((s) => s.center[i] + s.radius)];
     return [Math.min(...lo) - d.origin[i] - 0.02, Math.max(...hi) - d.origin[i] + 0.02];
   });
-  const best = points().filter((p) => p.status === "ok").sort((a, b) => a.effort - b.effort)[0];
+  const best = points().filter((p) => p.status === "ok").sort((a, b) => a[state.metric] - b[state.metric])[0];
   state.index = best ? best.index : null;
   createPose($("pose")).then((view) => {
     pose = view;
