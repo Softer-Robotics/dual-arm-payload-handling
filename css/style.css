@@ -9,11 +9,14 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(-
 main { max-width: 1160px; margin: 0 auto; padding: 56px clamp(16px, 4vw, 40px) 80px; }
 h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 14px; }
 h2 { font-size: 26px; letter-spacing: -.01em; margin: 56px 0 14px; }
+section > h3 { font-size: 19px; margin: 36px 0 10px; }
 p { max-width: 74ch; margin: 0 0 18px; }
 .lede { font-size: 18px; color: var(--muted); }
 .note { font-size: 13.5px; color: var(--muted); margin-top: 14px; }
 
-div.tex { max-width: 74ch; margin: 0 0 18px; overflow-x: auto; overflow-y: hidden; }
+div.tex { max-width: 74ch; margin: 0 0 18px; padding-right: 4px; overflow-x: auto; overflow-y: hidden; }
+div.tex .katex { font-size: 1.12em; }
+.nowrap { white-space: nowrap; }
 
 .scenes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .scenes figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
@@ -69,6 +72,7 @@ div.tex { max-width: 74ch; margin: 0 0 18px; overflow-x: auto; overflow-y: hidde
 .track u { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed #888; }
 .key { color: var(--muted); font-size: 12.5px; margin: 10px 0 0; }
 
+@media (max-width: 560px) { div.tex .katex { font-size: .95em; } }
 @media (max-width: 860px) {
   .scenes, .panel, .groups { grid-template-columns: minmax(0, 1fr); }
   .pose { border-left: 0; border-top: 1px solid var(--line); }
