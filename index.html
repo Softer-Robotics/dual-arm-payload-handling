@@ -6,7 +6,7 @@
   <title>Three ways to hold a box</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 <main>
@@ -23,46 +23,16 @@
       <figure><img src="img/c.png" alt="Robot clamping the box between its two hands" width="1200" height="900"><figcaption><b>C. Clamp</b>Wrists and hands press on the sides, exactly opposite each other, and hold the box by friction. The thumbs count as taken off.</figcaption></figure>
     </div>
 
-    <h3>Problem formulation</h3>
-    <p>Let <span class="tex">\bm q \in \mathbb{R}^n</span> be the joint angles of waist and arms and <span class="tex">\bm\tau</span> the joint torques. The index <span class="tex">i \in \mathcal{E}</span> denotes the carrying arms, with <span class="tex">\mathcal{E} = \{\mathrm{L}\}</span> for A and <span class="tex">\mathcal{E} = \{\mathrm{L}, \mathrm{R}\}</span> for B and C. Each carrying arm exerts a wrench <span class="tex">\bm f_i \in \mathbb{R}^6</span> (force and moment) on the box <span class="nowrap"><span class="tex">O</span>.</span> Robot and box are coupled through these wrenches:</p>
-    <div class="tex">\begin{align}
-      \bm M(\bm q)\,\ddot{\bm q} + \bm h(\bm q, \dot{\bm q}) &= \bm\tau - \sum_{i \in \mathcal{E}} \bm J_i^\top(\bm q)\, \bm f_i \tag{1} \\
-      \bm M_O\, \bm a_O + \bm h_O &= \sum_{i \in \mathcal{E}} \bm G_i\, \bm f_i \tag{2}
-    \end{align}</div>
-    <p>Here <span class="tex">\bm M, \bm M_O</span> are the inertias of robot and box, <span class="tex">\bm h, \bm h_O</span> contain gravity and velocity terms, and <span class="tex">\bm a_O</span> is the acceleration of the box. The Jacobian <span class="tex">\bm J_i</span> and the grasp matrix <span class="tex">\bm G_i</span> map the wrench <span class="tex">\bm f_i</span> to the joints and to the centre of mass of the box.</p>
-    <p>The grips differ in the wrenches they can transmit. Suction (A) is modelled as a rigid connection, <span class="nowrap"><span class="tex">\mathcal{F}_i = \mathbb{R}^6</span>.</span> The hands in B and C can only push and hold by friction:</p>
-    <div class="tex">\mathcal{F}_i = \left\{ \bm f_i \;\middle|\; \begin{aligned}
-      & f_{\mathrm{n},i} \ge 0, && \lVert \bm f_{\mathrm{t},i} \rVert \le \tfrac{\mu}{S}\, f_{\mathrm{n},i}, \\
-      & \bm c_i \in \mathcal{P}_i, && \lvert m_{\mathrm{n},i} \rvert \le \tfrac{\mu_\mathrm{rot}}{S}\, f_{\mathrm{n},i}
-    \end{aligned} \right\} \tag{3}</div>
-    <p>with the normal force <span class="nowrap"><span class="tex">f_{\mathrm{n},i}</span>,</span> the tangential force <span class="nowrap"><span class="tex">\bm f_{\mathrm{t},i}</span>,</span> the moment <span class="tex">m_{\mathrm{n},i}</span> about the contact normal, the friction coefficients <span class="nowrap"><span class="tex">\mu, \mu_\mathrm{rot}</span>,</span> the safety factor <span class="nowrap"><span class="tex">S</span>,</span> and the centre of pressure <span class="tex">\bm c_i</span> inside the contact patch <span class="nowrap"><span class="tex">\mathcal{P}_i</span>.</span></p>
-    <p>We measure the effort by the joint torques, each relative to its limit:</p>
-    <div class="tex">\ell(\bm\tau) = \sum_{j=1}^{n} \left( \frac{\tau_j}{\tau_{j,\max}} \right)^2 \tag{4}</div>
-    <p>Moving the box from an initial pose <span class="tex">\bm T_{O,0}</span> to a goal pose <span class="tex">\bm T_{O,f}</span> in the time <span class="tex">t_f</span> with the least effort is the optimal control problem</p>
-    <div class="tex">\begin{align}
-      \min_{\bm q(\cdot),\, \bm\tau(\cdot),\, \bm f_i(\cdot)} \quad & \int_0^{t_f} \ell(\bm\tau(t)) \, \mathrm{d}t \tag{5a} \\
-      \text{s.t.} \quad & \text{dynamics (1), (2)} \tag{5b} \\
-      & \bm T_i(\bm q) = \bm T_O \, {}^{O}\bm T_i, \quad i \in \mathcal{E} \tag{5c} \\
-      & \bm f_i \in \mathcal{F}_i, \quad i \in \mathcal{E} \tag{5d} \\
-      & \bm q_{\min} \le \bm q \le \bm q_{\max}, \quad \lvert \dot{\bm q} \rvert \le \dot{\bm q}_{\max} \tag{5e} \\
-      & \lvert \bm\tau \rvert \le \bm\tau_{\max} \tag{5f} \\
-      & d(\bm q, \bm T_O) \ge d_{\min} \tag{5g} \\
-      & \bm T_O(0) = \bm T_{O,0}, \quad \bm T_O(t_f) = \bm T_{O,f} \tag{5h} \\
-      & \dot{\bm q}(0) = \dot{\bm q}(t_f) = \bm 0 \tag{5i}
-    \end{align}</div>
-    <p>The grasp constraint (5c) keeps the hand pose <span class="tex">\bm T_i</span> at its grip <span class="tex">{}^{O}\bm T_i</span> on the box with pose <span class="nowrap"><span class="tex">\bm T_O</span>,</span> so that two arms and the box form a closed chain. Constraint (5g) keeps arms, body and box apart.</p>
+    <p>The robot can hold the box at the same place in many arm poses, and with two hands also with many different hand forces. Inverse dynamics for one arbitrary pose therefore gives arbitrary torques and does not show what holding the box really requires. So we formulate an <a href="#formulation">optimal control problem</a>: it finds the arm pose and the hand forces that need the least effort.</p>
   </section>
 
   <section id="static">
     <h2>Static analysis</h2>
-    <p>First we look at the box at rest: <span class="tex">\dot{\bm q} = \ddot{\bm q} = \bm 0</span> and <span class="nowrap"><span class="tex">\bm a_O = \bm 0</span>.</span> Problem (5) then reduces to a single pose <span class="tex">\bm q</span> with wrenches <span class="tex">\bm f_i</span> that minimises <span class="nowrap"><span class="tex">\ell(\bm\tau)</span>.</span> We solve it with the centre of the box at each point of a grid in front of the robot; the box may turn about the vertical. Where no solution within the torque limits (5f) was found, we drop them and mark the point as above a limit.</p>
-    <p>Suction carries with one arm, the other two grips with two. To compare them, the map shows the effort per carrying arm, evaluated for the same solutions:</p>
-    <div class="tex">\ell_\mathrm{arm}(\bm\tau) = \frac{1}{\lvert \mathcal{E} \rvert} \sum_{i \in \mathcal{E}} \; \sum_{j \in \mathcal{J}_i} \left( \frac{\tau_j}{\tau_{j,\max}} \right)^2 \tag{6}</div>
-    <p>where <span class="tex">\mathcal{J}_i</span> are the joints of arm <span class="nowrap"><span class="tex">i</span>.</span> The waist is listed separately. Click a point to see the pose and the joint torques.</p>
+    <p>First we look at the box at rest. Its centre is placed at each point of a grid in front of the robot, and for each point we search the arm pose and hand forces with the least effort. The effort is the sum of the squared joint torques, each relative to the joint's limit.</p>
+    <p>Suction carries with one arm, the other two grips with two. The colour of the map therefore shows the <a href="#formulation">effort per carrying arm</a>, without the waist. Click a point to see the pose, all effort values and the joint torques.</p>
 
     <div class="controls">
       <div class="tabs" id="scene-tabs" role="group" aria-label="Scene"></div>
-      <div class="tabs small" id="metric-tabs" role="group" aria-label="Value shown in the map"></div>
       <div class="tabs small" id="mass-tabs" role="group" aria-label="Mass of the box"></div>
     </div>
 
@@ -85,10 +55,49 @@
     </div>
     <p class="note" id="note"></p>
   </section>
+
+  <section id="formulation">
+    <details>
+    <summary><h2>Problem formulation</h2></summary>
+    <p>Let <span class="tex">\bm q \in \mathbb{R}^n</span> be the joint angles of waist and arms and <span class="tex">\bm\tau</span> the joint torques. The index <span class="tex">i \in \mathcal{E}</span> denotes the carrying arms, with <span class="tex">\mathcal{E} = \{\mathrm{L}\}</span> for A and <span class="tex">\mathcal{E} = \{\mathrm{L}, \mathrm{R}\}</span> for B and C. Each carrying arm exerts a wrench <span class="tex">\bm f_i \in \mathbb{R}^6</span> (force and moment) on the box <span class="nowrap"><span class="tex">O</span>.</span> Robot and box are coupled through these wrenches:</p>
+    <div class="tex">\begin{align}
+      \bm M(\bm q)\,\ddot{\bm q} + \bm h(\bm q, \dot{\bm q}) &= \bm\tau - \sum_{i \in \mathcal{E}} \bm J_i^\top(\bm q)\, \bm f_i \tag{1} \\
+      \bm M_O\, \bm a_O + \bm h_O &= \sum_{i \in \mathcal{E}} \bm G_i\, \bm f_i \tag{2}
+    \end{align}</div>
+    <p>Here <span class="tex">\bm M, \bm M_O</span> are the inertias of robot and box, <span class="tex">\bm h, \bm h_O</span> contain gravity and velocity terms, and <span class="tex">\bm a_O</span> is the acceleration of the box. The Jacobian <span class="tex">\bm J_i</span> and the grasp matrix <span class="tex">\bm G_i</span> <a class="cite" href="#ref-1">[1]</a> map the wrench <span class="tex">\bm f_i</span> to the joints and to the centre of mass of the box.</p>
+    <p>The grips differ in the wrenches they can transmit. Suction (A) is modelled as a rigid connection, <span class="nowrap"><span class="tex">\mathcal{F}_i = \mathbb{R}^6</span>.</span> The hands in B and C can only push and hold by friction:</p>
+    <div class="tex">\mathcal{F}_i = \left\{ \bm f_i \;\middle|\; \begin{aligned}
+      & f_{\mathrm{n},i} \ge 0, && \lVert \bm f_{\mathrm{t},i} \rVert \le \tfrac{\mu}{S}\, f_{\mathrm{n},i}, \\
+      & \bm c_i \in \mathcal{P}_i, && \lvert m_{\mathrm{n},i} \rvert \le \tfrac{\mu_\mathrm{rot}}{S}\, f_{\mathrm{n},i}
+    \end{aligned} \right\} \tag{3}</div>
+    <p>with the normal force <span class="nowrap"><span class="tex">f_{\mathrm{n},i}</span>,</span> the tangential force <span class="nowrap"><span class="tex">\bm f_{\mathrm{t},i}</span>,</span> the moment <span class="tex">m_{\mathrm{n},i}</span> about the contact normal, the friction coefficients <span class="nowrap"><span class="tex">\mu, \mu_\mathrm{rot}</span>,</span> the safety factor <span class="nowrap"><span class="tex">S</span>,</span> and the centre of pressure <span class="tex">\bm c_i</span> inside the contact patch <span class="nowrap"><span class="tex">\mathcal{P}_i</span>.</span></p>
+    <p>We measure the effort by the joint torques, each relative to its limit:</p>
+    <div class="tex">\ell(\bm\tau) = \sum_{j=1}^{n} \left( \frac{\tau_j}{\tau_{j,\max}} \right)^2 \tag{4}</div>
+    <p>Moving the box from an initial pose <span class="tex">\bm T_{O,0}</span> to a goal pose <span class="tex">\bm T_{O,f}</span> in the time <span class="tex">t_f</span> with the least effort is the optimal control problem</p>
+    <div class="tex">\begin{align}
+      \min_{\bm q(\cdot),\, \bm\tau(\cdot),\, \bm f_i(\cdot)} \quad & \int_0^{t_f} \ell(\bm\tau(t)) \, \mathrm{d}t \tag{5a} \\
+      \text{s.t.} \quad & \text{dynamics (1), (2)} \tag{5b} \\
+      & \bm T_i(\bm q) = \bm T_O \, {}^{O}\bm T_i, \quad i \in \mathcal{E} \tag{5c} \\
+      & \bm f_i \in \mathcal{F}_i, \quad i \in \mathcal{E} \tag{5d} \\
+      & \bm q_{\min} \le \bm q \le \bm q_{\max}, \quad \lvert \dot{\bm q} \rvert \le \dot{\bm q}_{\max} \tag{5e} \\
+      & d_{kl}(\bm q) \ge d_{\min}, \quad (k,l) \in \mathcal{C} \tag{5f} \\
+      & \bm T_O(0) = \bm T_{O,0}, \quad \bm T_O(t_f) = \bm T_{O,f} \tag{5g} \\
+      & \dot{\bm q}(0) = \dot{\bm q}(t_f) = \bm 0 \tag{5h}
+    \end{align}</div>
+    <p>The grasp constraint (5c) keeps the hand pose <span class="tex">\bm T_i</span> at its grip <span class="tex">{}^{O}\bm T_i</span> on the box with pose <span class="nowrap"><span class="tex">\bm T_O</span>,</span> so that two arms and the box form a closed chain. Constraint (5f) avoids self-collisions <a class="cite" href="#ref-2">[2]</a>: arms, trunk and head are covered by spheres with centres <span class="tex">\bm p_k</span> and radii <span class="nowrap"><span class="tex">r_k</span>,</span> and for each pair <span class="tex">(k,l)</span> in the set <span class="tex">\mathcal{C}</span> the distance <span class="tex">d_{kl} = \lVert \bm p_k - \bm p_l \rVert - r_k - r_l</span> must be at least <span class="nowrap"><span class="tex">d_{\min}</span>.</span> The spheres keep a distance to the box in the same way.</p>
+    <p>In the static analysis the box is at rest, <span class="tex">\dot{\bm q} = \ddot{\bm q} = \bm 0</span> and <span class="nowrap"><span class="tex">\bm a_O = \bm 0</span>.</span> Problem (5) then reduces to a single pose <span class="tex">\bm q</span> with wrenches <span class="tex">\bm f_i</span> that minimises <span class="nowrap"><span class="tex">\ell(\bm\tau)</span>.</span> The centre of the box is given, and the box may turn about the vertical. To compare grips with one and two arms, we evaluate the effort per carrying arm for the same solutions,</p>
+    <div class="tex">\ell_\mathrm{arm}(\bm\tau) = \frac{1}{\lvert \mathcal{E} \rvert} \sum_{i \in \mathcal{E}} \; \sum_{j \in \mathcal{J}_i} \left( \frac{\tau_j}{\tau_{j,\max}} \right)^2 \tag{6}</div>
+    <p>where <span class="tex">\mathcal{J}_i</span> are the joints of arm <span class="nowrap"><span class="tex">i</span>.</span></p>
+    <ol class="refs">
+      <li id="ref-1">F. Caccavale, M. Uchiyama, “Cooperative Manipulation”, in <i>Springer Handbook of Robotics</i>, 2nd ed., 2016, ch. 39. <a href="https://doi.org/10.1007/978-3-319-32552-1_39">doi</a></li>
+      <li id="ref-2">C. Khazoom, S. Hong, M. Chignoli, E. Stanger-Jones, S. Kim, “Tailoring Solution Accuracy for Fast Whole-Body Model Predictive Control of Legged Robots”, <i>IEEE Robotics and Automation Letters</i>, 2024. <a href="https://doi.org/10.1109/LRA.2024.3455907">doi</a>, <a href="https://arxiv.org/abs/2407.10789">arXiv</a></li>
+    </ol>
+    </details>
+  </section>
 </main>
 <noscript><p class="note">The figure needs JavaScript and WebGL.</p></noscript>
 <script src="vendor/katex/katex.min.js"></script>
 <script src="vendor/plotly-gl3d.min.js"></script>
-<script type="module" src="js/main.js?v=2"></script>
+<script type="module" src="js/main.js?v=3"></script>
 </body>
 </html>
