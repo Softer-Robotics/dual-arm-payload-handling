@@ -156,24 +156,11 @@ function drawDetail() {
   drawTorques(p);
 }
 
-function drawNote() {
-  const s = data.scenes[state.scene], { date, commits } = s.commits ? s : data, c = s.config;
-  const size = s.scene.box.size.map((v) => Math.round(1000 * v)).join(" × ");
-  const waist = c.waist_yaw_bound ? `, turned by at most ${Math.round((180 / Math.PI) * c.waist_yaw_bound)}° in this scene` : "";
-  const moves = c.free_yaw
-    ? `turned about the vertical by up to 45° as it suits; the waist moves too${waist} (the map shows it upright)`
-    : "not turned; waist upright and fixed";
-  $("note").textContent = `Box ${size} mm, ${moves}; friction values are assumptions; ` +
-    `whether the suction gripper can hold the load is not checked. "No solution found" is not a proof that none exists. ` +
-    `Computed ${date.slice(0, 10)}, commit ${commits.optimization}.`;
-}
-
 function draw() {
   tabs($("scene-tabs"), Object.entries(NAMES), "scene");
   tabs($("mass-tabs"), Object.keys(data.scenes.a.masses).sort((a, b) => a - b).map((m) => [m, `${m} kg`]), "mass");
   $("legend-collision").hidden = !points().some((p) => p.status === "collision");
   drawDetail();
-  drawNote();
   return drawMap();
 }
 

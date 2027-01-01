@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Three ways to hold a box</title>
+  <title>Analysis of Payload Handling with Robot Manipulators</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
   <link rel="stylesheet" href="css/style.css?v=6">
@@ -11,8 +11,8 @@
 <body>
 <main>
   <header>
-    <h1>Three ways to hold a box</h1>
-    <p class="lede">A humanoid upper body (Unitree G1) holds the same box with a suction gripper, on both hands from below, or clamped between its hands. We compare the joint torques this takes. Simulation only.</p>
+    <h1>Analysis of Payload Handling with Robot Manipulators</h1>
+    <p class="lede">We analyse three scenarios in which a robot holds a payload: with a suction gripper on one arm, with both hands under the box, and clamped between both hands. For each scenario, we compute the joint torques of a Unitree G1 upper body in simulation and compare the effort.</p>
   </header>
 
   <section id="setup">
@@ -23,7 +23,7 @@
       <figure><img src="img/c.png" alt="Robot clamping the box between its two hands" width="1200" height="900"><figcaption><b>C. Clamp</b>Wrists and hands press on the sides, exactly opposite each other, and hold the box by friction. The thumbs count as taken off.</figcaption></figure>
     </div>
 
-    <p>The robot can hold the box at the same place in many arm poses, and with two hands also with many different hand forces. Inverse dynamics for one arbitrary pose therefore gives arbitrary torques and does not show what holding the box really requires. So we formulate an <a href="#formulation">optimal control problem</a>: it finds the arm pose and the hand forces that need the least effort.</p>
+    <p>The robot can hold the box at the same place in many arm poses, and with two hands also with many different hand forces. Inverse dynamics for one arbitrary pose therefore gives arbitrary torques and does not show what holding the box really requires. Hence, we formulate an <a href="#formulation">optimal control problem</a> to find the arm pose and hand forces that minimise the joint torque effort.</p>
   </section>
 
   <section id="static">
@@ -53,7 +53,7 @@
       </div>
       <div class="torques" id="torques"></div>
     </div>
-    <p class="note" id="note"></p>
+    <p class="note" id="note">The box measures 225 × 190 × 190 mm. We assume a friction coefficient of 0.4 and that the suction gripper can hold every load.</p>
   </section>
 
   <section id="formulation">
@@ -65,12 +65,15 @@
       \bm M_O\, \bm a_O + \bm h_O &= \sum_{i \in \mathcal{E}} \bm G_i\, \bm f_i \tag{2}
     \end{align}</div>
     <p>Here <span class="tex">\bm M, \bm M_O</span> are the inertias of robot and box, <span class="tex">\bm h, \bm h_O</span> contain gravity and velocity terms, and <span class="tex">\bm a_O</span> is the acceleration of the box. The Jacobian <span class="tex">\bm J_i</span> and the grasp matrix <span class="tex">\bm G_i</span> <a class="cite" href="#ref-1">[1]</a> map the wrench <span class="tex">\bm f_i</span> to the joints and to the centre of mass of the box.</p>
-    <p>The grips differ in the wrenches they can transmit. Suction (A) is modelled as a rigid connection, <span class="nowrap"><span class="tex">\mathcal{F}_i = \mathbb{R}^6</span>.</span> The hands in B and C can only push and hold by friction:</p>
+    <p>The grips differ in the wrenches they can transmit. Suction (A) is modelled as a rigid connection, <span class="nowrap"><span class="tex">\mathcal{F}_i = \mathbb{R}^6</span>.</span> The hands in B and C can only push and hold by Coulomb friction <a class="cite" href="#ref-2">[2]</a>:</p>
     <div class="tex">\mathcal{F}_i = \left\{ \bm f_i \;\middle|\; \begin{aligned}
       & f_{\mathrm{n},i} \ge 0, && \lVert \bm f_{\mathrm{t},i} \rVert \le \tfrac{\mu}{S}\, f_{\mathrm{n},i}, \\
       & \bm c_i \in \mathcal{P}_i, && \lvert m_{\mathrm{n},i} \rvert \le \tfrac{\mu_\mathrm{rot}}{S}\, f_{\mathrm{n},i}
     \end{aligned} \right\} \tag{3}</div>
     <p>with the normal force <span class="nowrap"><span class="tex">f_{\mathrm{n},i}</span>,</span> the tangential force <span class="nowrap"><span class="tex">\bm f_{\mathrm{t},i}</span>,</span> the moment <span class="tex">m_{\mathrm{n},i}</span> about the contact normal, the friction coefficients <span class="nowrap"><span class="tex">\mu, \mu_\mathrm{rot}</span>,</span> the safety factor <span class="nowrap"><span class="tex">S</span>,</span> and the centre of pressure <span class="tex">\bm c_i</span> inside the contact patch <span class="nowrap"><span class="tex">\mathcal{P}_i</span>.</span></p>
+    <p>For the clamp (C), friction alone carries the box. At rest, each hand then needs a minimum clamping force, which follows from the weight in (2) and the friction limit in (3):</p>
+    <div class="tex">f_{\mathrm{n},i} \ge \frac{S\, m\, g}{2\mu}</div>
+    <p>with the mass <span class="tex">m</span> of the box and the gravitational acceleration <span class="nowrap"><span class="tex">g</span>.</span> It is already part of the problem and needs no constraint of its own.</p>
     <p>We measure the effort by the joint torques, each relative to its limit:</p>
     <div class="tex">\ell(\bm\tau) = \sum_{j=1}^{n} \left( \frac{\tau_j}{\tau_{j,\max}} \right)^2 \tag{4}</div>
     <p>Moving the box from an initial pose <span class="tex">\bm T_{O,0}</span> to a goal pose <span class="tex">\bm T_{O,f}</span> in the time <span class="tex">t_f</span> with the least effort is the optimal control problem</p>
@@ -84,14 +87,15 @@
       & \bm T_O(0) = \bm T_{O,0}, \quad \bm T_O(t_f) = \bm T_{O,f} \tag{5g} \\
       & \dot{\bm q}(0) = \dot{\bm q}(t_f) = \bm 0 \tag{5h}
     \end{align}</div>
-    <p>The grasp constraint (5c) keeps the hand pose <span class="tex">\bm T_i</span> at its grip <span class="tex">{}^{O}\bm T_i</span> on the box with pose <span class="nowrap"><span class="tex">\bm T_O</span>,</span> so that two arms and the box form a closed chain. Constraint (5f) avoids self-collisions. Arms, trunk and head are covered by spheres <a class="cite" href="#ref-2">[2]</a> with centres <span class="tex">\bm p_k</span> and radii <span class="nowrap"><span class="tex">r_k</span>,</span> and for each pair <span class="tex">(k,l)</span> in the set <span class="tex">\mathcal{C}</span> the distance <span class="tex">d_{kl} = \lVert \bm p_k - \bm p_l \rVert - r_k - r_l</span> must be at least <span class="nowrap"><span class="tex">d_{\min}</span>.</span> Whole-body model predictive control uses such distance constraints as well <a class="cite" href="#ref-3">[3]</a>. The spheres keep a distance to the box in the same way.</p>
+    <p>The grasp constraint (5c) keeps the hand pose <span class="tex">\bm T_i</span> at its grip <span class="tex">{}^{O}\bm T_i</span> on the box with pose <span class="nowrap"><span class="tex">\bm T_O</span>,</span> so that two arms and the box form a closed chain. Constraint (5f) avoids self-collisions. Arms, trunk and head are covered by spheres <a class="cite" href="#ref-3">[3]</a> with centres <span class="tex">\bm p_k</span> and radii <span class="nowrap"><span class="tex">r_k</span>,</span> and for each pair <span class="tex">(k,l)</span> in the set <span class="tex">\mathcal{C}</span> the distance <span class="tex">d_{kl} = \lVert \bm p_k - \bm p_l \rVert - r_k - r_l</span> must be at least <span class="nowrap"><span class="tex">d_{\min}</span>.</span> Whole-body model predictive control uses such distance constraints as well <a class="cite" href="#ref-4">[4]</a>. The spheres keep a distance to the box in the same way.</p>
     <p>In the static analysis the box is at rest, <span class="tex">\dot{\bm q} = \ddot{\bm q} = \bm 0</span> and <span class="nowrap"><span class="tex">\bm a_O = \bm 0</span>.</span> Problem (5) then reduces to a single pose <span class="tex">\bm q</span> with wrenches <span class="tex">\bm f_i</span> that minimises <span class="nowrap"><span class="tex">\ell(\bm\tau)</span>.</span> The centre of the box is given, and the box may turn about the vertical. To compare grips with one and two arms, we evaluate the effort per carrying arm for the same solutions,</p>
     <div class="tex">\ell_\mathrm{arm}(\bm\tau) = \frac{1}{\lvert \mathcal{E} \rvert} \sum_{i \in \mathcal{E}} \; \sum_{j \in \mathcal{J}_i} \left( \frac{\tau_j}{\tau_{j,\max}} \right)^2 \tag{6}</div>
     <p>where <span class="tex">\mathcal{J}_i</span> are the joints of arm <span class="nowrap"><span class="tex">i</span>.</span></p>
     <ol class="refs">
       <li id="ref-1">F. Caccavale, M. Uchiyama, “Cooperative Manipulation”, in <i>Springer Handbook of Robotics</i>, 2nd ed., 2016, ch. 39. <a href="https://doi.org/10.1007/978-3-319-32552-1_39">doi</a></li>
-      <li id="ref-2">B. Sundaralingam et al., “cuRobo: Parallelized Collision-Free Minimum-Jerk Robot Motion Generation”, arXiv:2310.17274, 2023. <a href="https://arxiv.org/abs/2310.17274">arXiv</a></li>
-      <li id="ref-3">C. Khazoom, S. Hong, M. Chignoli, E. Stanger-Jones, S. Kim, “Tailoring Solution Accuracy for Fast Whole-Body Model Predictive Control of Legged Robots”, <i>IEEE Robotics and Automation Letters</i>, 2024. <a href="https://doi.org/10.1109/LRA.2024.3455907">doi</a>, <a href="https://arxiv.org/abs/2407.10789">arXiv</a></li>
+      <li id="ref-2">R. M. Murray, Z. Li, S. S. Sastry, <i>A Mathematical Introduction to Robotic Manipulation</i>, CRC Press, 1994, ch. 5. <a href="https://doi.org/10.1201/9781315136370">doi</a></li>
+      <li id="ref-3">B. Sundaralingam et al., “cuRobo: Parallelized Collision-Free Minimum-Jerk Robot Motion Generation”, arXiv:2310.17274, 2023. <a href="https://arxiv.org/abs/2310.17274">arXiv</a></li>
+      <li id="ref-4">C. Khazoom, S. Hong, M. Chignoli, E. Stanger-Jones, S. Kim, “Tailoring Solution Accuracy for Fast Whole-Body Model Predictive Control of Legged Robots”, <i>IEEE Robotics and Automation Letters</i>, 2024. <a href="https://doi.org/10.1109/LRA.2024.3455907">doi</a>, <a href="https://arxiv.org/abs/2407.10789">arXiv</a></li>
     </ol>
     </details>
   </section>
@@ -99,6 +103,6 @@
 <noscript><p class="note">The figure needs JavaScript and WebGL.</p></noscript>
 <script src="vendor/katex/katex.min.js"></script>
 <script src="vendor/plotly-gl3d.min.js"></script>
-<script type="module" src="js/main.js?v=3"></script>
+<script type="module" src="js/main.js?v=4"></script>
 </body>
 </html>
